@@ -9,18 +9,35 @@ struct QueueView: View {
     @Query(filter: #Predicate<Post> { !$0.isPosted }) private var posts: [Post]
     @State private var picked: [PhotosPickerItem] = []
     @State private var path: [Post] = []
+    /// Starts on every photo each launch.
+    @State private var filter = QueueFilter()
+    @AppStorage(AppSettings.altTextGeneration) private var altTextWanted = true
+
+    private var shownPosts: [Post] {
+        filter.apply(to: posts.sortedByDateTaken, altTextWanted: altTextWanted)
+    }
 
     /// Always shown once there are posts, so the title doesn't jump when
     /// background work starts and stops.
-    private var subtitle: String {
+    private func subtitle(showing shown: Int) -> String {
         if let progress = intake.progress { return progress.line }
-        return posts.isEmpty ? "" : "\(posts.count) to post"
+        if posts.isEmpty { return "" }
+        return filter.isActive ? "\(shown) of \(posts.count) to post" : "\(posts.count) to post"
+    }
+
+    /// The camera picker's choices, keeping the chosen one even once its
+    /// photos have left the queue.
+    private var cameraOptions: [String] {
+        var cameras = QueueFilter.cameras(in: posts)
+        if let camera = filter.camera, !cameras.contains(camera) { cameras.append(camera) }
+        return cameras
     }
 
     var body: some View {
+        let shown = shownPosts
         NavigationStack(path: $path) {
             List {
-                ForEach(posts.sortedByDateTaken) { post in
+                ForEach(shown) { post in
                     NavigationLink(value: post) {
                         PostRow(post: post)
                     }
@@ -51,15 +68,33 @@ struct QueueView: View {
                         }
                         .buttonStyle(.bordered)
                     }
+                } else if shown.isEmpty {
+                    if filter.isFiltering {
+                        ContentUnavailableView {
+                            Label("No Matching Photos", systemImage: "line.3.horizontal.decrease")
+                        } description: {
+                            Text("Nothing in the queue matches this filter.")
+                        } actions: {
+                            Button("Clear Filters") { filter.clearFilters() }
+                                .buttonStyle(.bordered)
+                        }
+                    } else {
+                        ContentUnavailableView.search(text: filter.searchText)
+                    }
                 }
             }
+            .searchable(text: $filter.searchText, prompt: "Places, captions, hashtags")
             .navigationTitle("Queue")
             // The large title and the + button share one line.
             .toolbarTitleDisplayMode(.inlineLarge)
-            // "Reading 12 of 150 photos…" while new photos are filled in.
-            .navigationSubtitle(subtitle)
+            // "Reading 12 of 150 photos…" while new photos are filled in, and
+            // "4 of 37 to post" while filtering.
+            .navigationSubtitle(subtitle(showing: shown.count))
             .navigationDestination(for: Post.self) { PostDetailView(post: $0) }
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    filterMenu
+                }
                 ToolbarItem(placement: .primaryAction) {
                     addPhotosPicker {
                         Label("Add Photos", systemImage: "plus")
@@ -77,7 +112,39 @@ struct QueueView: View {
                     picked = []
                 }
             }
+            .onChange(of: altTextWanted) { _, wanted in
+                if !wanted, filter.status == .needsAltText { filter.status = .all }
+            }
         }
+    }
+
+    /// Status and camera filters; the icon fills in while one is on. (The
+    /// toolbar tints every icon saffron, so colour can't show it.)
+    private var filterMenu: some View {
+        Menu {
+            Picker("Show", selection: $filter.status) {
+                ForEach(QueueFilter.Status.options(altTextWanted: altTextWanted)) { status in
+                    Label(status.title, systemImage: status.systemImage)
+                }
+            }
+            .pickerStyle(.inline)
+            // A camera filter is only worth offering with more than one camera.
+            if cameraOptions.count > 1 || filter.camera != nil {
+                Picker("Camera", systemImage: "camera", selection: $filter.camera) {
+                    Text("All Cameras").tag(String?.none)
+                    ForEach(cameraOptions, id: \.self) { camera in
+                        Text(camera).tag(Optional(camera))
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+            if filter.isFiltering {
+                Button("Clear Filters", systemImage: "xmark") { filter.clearFilters() }
+            }
+        } label: {
+            Label("Filter", systemImage: filter.isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+        }
+        .accessibilityValue(filter.isFiltering ? "On" : "Off")
     }
 
     /// With library access the picker reports each photo's library ID, so a

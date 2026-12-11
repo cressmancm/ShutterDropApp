@@ -29,6 +29,9 @@ final class Intake {
     private(set) var isWorking = false
     private(set) var isWritingAltText = false
     private(set) var progress: Progress?
+    /// The asset ID of the post being read right now; the rest of the
+    /// unprocessed posts are waiting their turn.
+    private(set) var processingID: String?
 
     init(library: PhotoLibrary = PhotoLibrary()) {
         self.library = library
@@ -129,7 +132,7 @@ final class Intake {
     /// Fills in every post that hasn't been processed yet, one at a time.
     func processPending(in context: ModelContext) async {
         guard !isWorking else { return }
-        let pending = FetchDescriptor<Post>(predicate: #Predicate { $0.processedAt == nil && $0.sourceRaw != "imported" })
+        let pending = FetchDescriptor<Post>(predicate: #Predicate { $0.processedAt == nil && $0.sourceRaw != "sample" })
         let posts = (try? context.fetch(pending)) ?? []
         guard !posts.isEmpty else { return }
 
@@ -137,12 +140,14 @@ final class Intake {
         defer {
             isWorking = false
             progress = nil
+            processingID = nil
         }
         let clock = ContinuousClock()
         let start = clock.now
         Log.intake.info("Reading \(posts.count, privacy: .public) new photos")
         for (index, post) in posts.enumerated() {
             progress = Progress(kind: .reading, done: index, total: posts.count)
+            processingID = post.assetID
             await processor.process(post)
             try? context.save()
         }

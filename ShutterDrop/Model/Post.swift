@@ -12,10 +12,8 @@ final class Post {
         case album
         /// Chosen with the photo picker, without library access.
         case picker
-        /// A post with no photo: one brought in from the old ShutterDrop.numbers
-        /// sheet before CSV import was removed, or a debug sample post. It's
-        /// never processed.
-        case imported
+        /// A debug sample post with no photo. It's never processed.
+        case sample
     }
 
     /// The photo's Photos library ID. Posts with no photo get a made-up ID

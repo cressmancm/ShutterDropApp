@@ -63,7 +63,7 @@ struct DebugToolsView: View {
                     Button {
                         Task {
                             reprocessing = true
-                            for post in posts where post.source != .imported { post.processedAt = nil }
+                            for post in posts where post.source != .sample { post.processedAt = nil }
                             await intake.processPending(in: context)
                             reprocessing = false
                         }

@@ -72,6 +72,7 @@ struct PostImage: View {
 
 /// One row in the Queue and Posted lists.
 struct PostRow: View {
+    @Environment(Intake.self) private var intake
     let post: Post
 
     var body: some View {
@@ -89,8 +90,16 @@ struct PostRow: View {
             }
             Spacer(minLength: 0)
             if post.processedAt == nil {
-                ProgressView()
-                    .accessibilityLabel("Reading photo details")
+                // Photos are read one at a time: a spinner on the one being
+                // read, a clock on the ones waiting their turn.
+                if intake.processingID == post.assetID {
+                    ProgressView()
+                        .accessibilityLabel("Reading photo details")
+                } else {
+                    Image(systemName: "clock")
+                        .foregroundStyle(Palette.secondaryText)
+                        .accessibilityLabel("Waiting to read photo details")
+                }
             }
         }
         .padding(.vertical, 2)

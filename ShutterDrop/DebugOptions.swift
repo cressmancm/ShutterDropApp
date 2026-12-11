@@ -120,7 +120,7 @@ nonisolated enum DebugOptions {
             ("Snoqualmie Falls, Snoqualmie, WA", "NIKON Z 8", "NIKKOR Z 24-120mm f/4 S", "64 ISO | 35 mm | f/11 | 1/4 s", day(2024, 11, 9), true),
         ]
         for (index, example) in examples.enumerated() {
-            let post = Post(assetID: "sample-\(UUID().uuidString)", source: .imported, dateTaken: example.4)
+            let post = Post(assetID: "sample-\(UUID().uuidString)", source: .sample, dateTaken: example.4)
             post.location = example.0
             post.cameraModel = example.1
             post.lensModel = example.2

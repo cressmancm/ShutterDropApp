@@ -30,6 +30,7 @@ flowchart TD
 | --- | --- | --- |
 | `Post` | SwiftData model | One photo on its way to Instagram: what was read from it, what the user typed, and whether it's posted. Keyed by the photo's Photos library ID |
 | `PostTemplate` | nonisolated | Turning a template and a post's values into the finished post: filling tags, dropping lines whose tags are all empty, collapsing blank lines |
+| `QueueFilter` | main actor | Which posts the queue shows: Ready to Post or a missing field, one camera, a search of places, captions and hashtags. Not saved, so the queue opens on every photo |
 | `PostFormat` | nonisolated | How readings read in a post: "1/125", "f/5.6", "Model with Lens", "March 1, 2025" |
 | `PhotoLibrary` | main actor, `@Observable` | PhotoKit: permission, the ShutterDrop album, assets and their image data |
 | `Intake` | main actor, `@Observable` | How photos get into the queue and leave it: album sync, the photo picker, Remove |
