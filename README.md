@@ -94,6 +94,7 @@ ShutterDrop is a SwiftUI app with no third-party code.
 | `ShutterDropUITests` | The UI tests |
 | `ShutterDrop.xcodeproj` | The Xcode project |
 | `docs` | The privacy policy page and screenshots |
+| `tools` | The script that redraws the app icon and logo files |
 
 Check out [ARCHITECTURE.md](ARCHITECTURE.md) for a map of the codebase.
 
