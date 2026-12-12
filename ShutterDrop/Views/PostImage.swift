@@ -73,6 +73,7 @@ struct PostImage: View {
 /// One row in the Queue and Posted lists.
 struct PostRow: View {
     @Environment(Intake.self) private var intake
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let post: Post
 
     var body: some View {
@@ -83,12 +84,15 @@ struct PostRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(post.location.isEmpty ? "No location" : post.location)
                     .foregroundStyle(post.location.isEmpty ? Palette.secondaryText : Palette.text)
-                    .lineLimit(1)
+                    // Two lines hold most place names; the largest text
+                    // sizes fit only a few letters a line, so they get more.
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
                 Text(post.dateText.isEmpty ? "No date" : post.dateText)
                     .font(.subheadline)
                     .foregroundStyle(Palette.secondaryText)
             }
-            Spacer(minLength: 0)
+            // Takes the row's spare width, so a place name wraps only when it has to.
+            .frame(maxWidth: .infinity, alignment: .leading)
             if post.processedAt == nil {
                 // Photos are read one at a time: a spinner on the one being
                 // read, a clock on the ones waiting their turn.

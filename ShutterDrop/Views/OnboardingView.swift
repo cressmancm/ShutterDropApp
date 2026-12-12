@@ -30,6 +30,8 @@ struct OnboardingView: View {
     /// True from the photo access tap until the user answers. iOS takes a
     /// moment to build its alert's photo preview, so the button shows it's working.
     @State private var requestingAccess = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// A Debug Tools preview: walks through the screens without asking for
     /// access or saving any answer, and calls `onFinish` at the end.
@@ -47,6 +49,11 @@ struct OnboardingView: View {
                     case .altText: altText
                     case .ready: ready
                     }
+                    // At the largest text sizes pinned buttons would leave
+                    // no room for the text, so they scroll with it.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        footer.padding(.bottom, 16)
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 72)
@@ -54,16 +61,22 @@ struct OnboardingView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
 
-            VStack(spacing: 12) {
-                PageDots(count: Step.allCases.count, current: step.rawValue)
-                    .padding(.bottom, 8)
-                buttons
+            if !dynamicTypeSize.isAccessibilitySize {
+                footer
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 16)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
         }
         .background(Palette.background)
-        .animation(.default, value: step)
+        .animation(reduceMotion ? nil : .default, value: step)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 12) {
+            PageDots(count: Step.allCases.count, current: step.rawValue)
+                .padding(.bottom, 8)
+            buttons
+        }
     }
 
     // MARK: Steps
@@ -268,7 +281,7 @@ private struct Feature: View {
             Image(systemName: systemImage)
                 .font(.title2)
                 .foregroundStyle(Palette.accent)
-                .frame(width: 32)
+                .frame(minWidth: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(message)
@@ -289,7 +302,7 @@ private struct Checklist: View {
                 HStack(spacing: 14) {
                     Image(systemName: item.0)
                         .foregroundStyle(Palette.accent)
-                        .frame(width: 24)
+                        .frame(minWidth: 24)
                     Text(item.1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -320,9 +333,11 @@ private struct PageDots: View {
     var body: some View {
         HStack(spacing: 8) {
             ForEach(0..<count, id: \.self) { index in
-                Circle()
+                // The current step is wider as well as saffron, so it
+                // doesn't rely on colour alone.
+                Capsule()
                     .fill(index == current ? Palette.accent : Palette.raised)
-                    .frame(width: 8, height: 8)
+                    .frame(width: index == current ? 20 : 8, height: 8)
             }
         }
         .accessibilityElement()
@@ -347,6 +362,8 @@ struct PrimaryButton: View {
         Button(action: action) {
             ZStack {
                 Text(title)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .opacity(isWorking ? 0 : 1)
                 if isWorking {
                     ProgressView()

@@ -12,6 +12,7 @@ struct PostDetailView: View {
     @AppStorage(AppSettings.postTemplate) private var template = PostTemplate.defaultText
     @AppStorage(AppSettings.altTextGeneration) private var writesAltText = true
     @Environment(\.appleIntelligence) private var intelligence
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query private var allPosts: [Post]
 
     @State private var copiedPost = false
@@ -95,6 +96,16 @@ struct PostDetailView: View {
                     Text(note)
                 }
             }
+
+            if dynamicTypeSize.isAccessibilitySize {
+                // At the largest text sizes a pinned bar would cover most of
+                // the post, so the buttons scroll with it instead.
+                Section {
+                    actionButtons
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
             }
             .listRowBackground(Palette.surface)
         }
@@ -111,7 +122,9 @@ struct PostDetailView: View {
                     .fontWeight(.semibold)
             }
         }
-        .safeAreaInset(edge: .bottom) { actionBar }
+        .safeAreaInset(edge: .bottom) {
+            if !dynamicTypeSize.isAccessibilitySize { actionBar }
+        }
         .sensoryFeedback(.success, trigger: copiedPost) { _, new in new }
         .sensoryFeedback(.success, trigger: copiedAlt) { _, new in new }
         .alert("Search Hashtags", isPresented: $askingSearchTerm) {
@@ -168,6 +181,7 @@ struct PostDetailView: View {
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
                             .controlSize(.small)
+                            .accessibilityLabel("Add \(tag)")
                         }
                     }
                 }
@@ -189,8 +203,20 @@ struct PostDetailView: View {
     }
 
     private var actionBar: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
+        actionButtons
+            .padding(.horizontal)
+            .padding(.top, 10)
+            .background(.bar)
+    }
+
+    /// Copy Post and Copy Alt Text side by side, or stacked when the text is
+    /// too large to fit two across, above Open in Instagram.
+    private var actionButtons: some View {
+        let copyRow = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return VStack(spacing: 10) {
+            copyRow {
                 Button {
                     UIPasteboard.general.string = post.render(with: template)
                     Log.sharing.info("Copied the post")
@@ -225,9 +251,8 @@ struct PostDetailView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
         }
-        .padding(.horizontal)
-        .padding(.top, 10)
-        .background(.bar)
+        // No room for icons beside text this large.
+        .labelStyle(LargeTextLabelStyle(titleOnly: dynamicTypeSize.isAccessibilitySize))
     }
 
     private func flash(_ flag: Binding<Bool>) {
@@ -235,6 +260,19 @@ struct PostDetailView: View {
         Task {
             try? await Task.sleep(for: .seconds(2))
             flag.wrappedValue = false
+        }
+    }
+}
+
+/// Title and icon, or the title alone at the largest text sizes.
+private struct LargeTextLabelStyle: LabelStyle {
+    let titleOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if titleOnly {
+            configuration.title
+        } else {
+            Label(configuration)
         }
     }
 }

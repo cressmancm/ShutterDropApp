@@ -70,7 +70,14 @@ Deleting the app removes all of it.
 - **Private Cloud Compute:** needs the Private Cloud Compute entitlement on the developer account, turned on in the project's build settings (see RELEASING.md). Builds without it leave the Settings section and every call out, since calling the model without the entitlement crashes the app. With it, a failed request (offline, over the limit) is logged under `category:altText` and ShutterDrop falls back to the on-device path. To try the daily limit, use the scheme's Run › Options › Simulated Apple Foundation Models Availability.
 - **Place names:** `LocationNamer` matches Vision labels like lighthouse, waterfall and bridge to nearby place names. The `location` log says when a name came from that match.
 - **Open in Instagram:** needs a real iPhone with Instagram installed. Without Instagram, the share sheet opens instead.
+- **The largest text sizes:** `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`, and `large` to go back. At those sizes the post screen's buttons and the onboarding buttons scroll with the page instead of staying pinned.
 
 ## Tests
 
 The tests cover the template engine, detail formatting, hashtags and place name rules. They're Swift Testing suites and run hosted in the app, as Xcode runs any app's tests.
+
+`AccessibilityAuditTests` runs Apple's accessibility audit on every screen. It launches the app ten times, so it's skipped unless you ask for it:
+
+```bash
+TEST_RUNNER_ACCESSIBILITY_AUDIT=1 xcodebuild -project ShutterDrop.xcodeproj -scheme ShutterDrop -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:ShutterDropUITests/AccessibilityAuditTests test
+```

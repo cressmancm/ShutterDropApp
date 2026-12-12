@@ -35,7 +35,10 @@ Claim only what's been checked on a real iPhone. For now:
 
 - **Dark Interface:** yes. The app is always dark.
 - **Sufficient Contrast:** yes. Every text color passes WCAG AA on its background.
-- **VoiceOver, Voice Control, Larger Text, Differentiate Without Color, Reduced Motion:** leave until tested on a device.
+- **Larger Text:** ready to claim after a look on your iPhone. Every screen was checked in the simulator at the largest text size.
+- **Differentiate Without Color:** ready to claim after the same look. The filter icon and the onboarding step dots change shape, and the rest uses text or icons.
+- **Reduced Motion:** ready to claim. The app's one custom animation, between onboarding steps, turns off.
+- **VoiceOver and Voice Control:** leave until tested on your iPhone. Apple's automated audit finds no unlabeled or unreachable controls, but only a real pass with each can confirm the common tasks.
 
 ## Version 1.0
 
