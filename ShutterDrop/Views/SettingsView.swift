@@ -145,7 +145,7 @@ struct ClaudeKeyView: View {
         Form {
             Group {
             Section {
-                SecureField(hasKey ? "Paste a new key" : "Paste your key", text: $key)
+                SecureField("API key", text: $key, prompt: Text(hasKey ? "Paste a new key" : "Paste your key").foregroundStyle(Palette.secondaryText))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             } footer: {

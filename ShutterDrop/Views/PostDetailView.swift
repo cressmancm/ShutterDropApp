@@ -42,7 +42,7 @@ struct PostDetailView: View {
             }
 
             Section("Caption") {
-                TextField("Write a caption (optional)", text: $post.caption, axis: .vertical)
+                TextField("Caption", text: $post.caption, prompt: Text("Write a caption (optional)").foregroundStyle(Palette.secondaryText), axis: .vertical)
                     .lineLimit(3...8)
                     .focused($editing)
             }
@@ -70,7 +70,7 @@ struct PostDetailView: View {
             hashtagsSection
 
             Section {
-                TextField("Describe the photo for people using screen readers", text: $post.altText, axis: .vertical)
+                TextField("Alt text", text: $post.altText, prompt: Text("Describe the photo for people using screen readers").foregroundStyle(Palette.secondaryText), axis: .vertical)
                     .lineLimit(3...8)
                     .focused($editing)
                 if writesAltText && (intelligence == .ready || CloudModel.isUsable || ClaudeModel.isUsable) {
@@ -151,7 +151,7 @@ struct PostDetailView: View {
 
     private var hashtagsSection: some View {
         Section {
-            TextField("#hashtags", text: $post.hashtags, axis: .vertical)
+            TextField("Hashtags", text: $post.hashtags, prompt: Text("#hashtags").foregroundStyle(Palette.secondaryText), axis: .vertical)
                 .focused($editing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -294,7 +294,7 @@ private struct LabeledField: View {
             Text(title)
                 .font(.footnote)
                 .foregroundStyle(Palette.secondaryText)
-            TextField(title, text: $text, axis: .vertical)
+            TextField(title, text: $text, prompt: Text(title).foregroundStyle(Palette.secondaryText), axis: .vertical)
                 .focused(focus)
         }
     }
