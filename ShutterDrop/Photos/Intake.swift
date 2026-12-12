@@ -130,10 +130,11 @@ final class Intake {
     }
 
     /// Fills in every post that hasn't been processed yet, one at a time.
+    /// Photos that become pending while it runs are read in the same run.
     func processPending(in context: ModelContext) async {
         guard !isWorking else { return }
         let pending = FetchDescriptor<Post>(predicate: #Predicate { $0.processedAt == nil && $0.sourceRaw != "sample" })
-        let posts = (try? context.fetch(pending)) ?? []
+        var posts = (try? context.fetch(pending)) ?? []
         guard !posts.isEmpty else { return }
 
         isWorking = true
@@ -144,14 +145,25 @@ final class Intake {
         }
         let clock = ContinuousClock()
         let start = clock.now
-        Log.intake.info("Reading \(posts.count, privacy: .public) new photos")
-        for (index, post) in posts.enumerated() {
-            progress = Progress(kind: .reading, done: index, total: posts.count)
-            processingID = post.assetID
-            await processor.process(post)
-            try? context.save()
+        // A photo that can't be read stays pending, so it's skipped for the
+        // rest of this run and waits for the next one.
+        var failed = Set<String>()
+        var done = 0
+        while !posts.isEmpty {
+            Log.intake.info("Reading \(posts.count, privacy: .public) new photos")
+            for post in posts {
+                // More photos may have joined since the count was taken.
+                let waiting = ((try? context.fetch(pending)) ?? []).filter { !failed.contains($0.assetID) }.count
+                progress = Progress(kind: .reading, done: done, total: done + max(waiting, 1))
+                processingID = post.assetID
+                await processor.process(post)
+                if post.processedAt == nil { failed.insert(post.assetID) }
+                try? context.save()
+                done += 1
+            }
+            posts = ((try? context.fetch(pending)) ?? []).filter { !failed.contains($0.assetID) }
         }
-        Log.intake.info("Read \(posts.count, privacy: .public) photos in \((clock.now - start).logText, privacy: .public)")
+        Log.intake.info("Read \(done, privacy: .public) photos in \((clock.now - start).logText, privacy: .public)")
     }
 
     /// Writes alt text for queued posts that don't have any, when the user
